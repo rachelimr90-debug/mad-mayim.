@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מד-מים | מעקב שתייה חכם</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Assistant Elegant Font for modern Hebrew -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Google Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <!-- Tone.js for premium synthesized sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <style>
+        :root {
+            /* Premium Soft Tinted Light Theme - Absolutely No Flat Blind White */
+            --bg-color: #e5edf4; /* Soft tinted light morning mist */
+            --surface-color: rgba(228, 239, 247, 0.75); /* Frosted ocean glaze tint */
+            --card-color: rgba(248, 250, 252, 0.85); /* Tinted clean slate */
+            --border-color: rgba(14, 165, 233, 0.12); /* Delicate sky border */
+            --text-primary: #1e293b; /* Deep ocean slate */
+            --text-secondary: #475569; /* Soft cool-gray slate */
+            --accent-water: #0284c7;
+            --accent-coffee: #b45309;
+            --accent-soda: #15803d;
+            --glass-blur: blur(24px);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Assistant', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 15%, rgba(14, 165, 233, 0.16), transparent 45%),
+                radial-gradient(circle at 90% 10%, rgba(52, 211, 153, 0.12), transparent 45%),
+                radial-gradient(circle at 50% 80%, rgba(99, 102, 241, 0.08), transparent 50%);
+            min-height: 100vh;
+        }
+
+        .glass-panel {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            backdrop-filter: var(--glass-blur);
+            box-shadow: 0 20px 50px -12px rgba(14, 165, 233, 0.08), 
+                        0 8px 24px -8px rgba(30, 41, 59, 0.04);
+        }
+
+        /* custom styling for beautiful light water liquid look */
+        .vessel-outer {
+            width: 190px;
+            height: 190px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.95), transparent 60%),
+                        linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(15, 23, 42, 0.03));
+            border: 2px solid rgba(14, 165, 233, 0.18);
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 10px 20px rgba(255, 255, 255, 0.8),
+                        inset 0 -10px 20px rgba(14, 165, 233, 0.05),
+                        0 14px 35px rgba(14, 165, 233, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .water-layer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(180deg, rgba(14, 165, 233, 0.72) 0%, rgba(2, 132, 199, 0.88) 100%);
+            transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 10px 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .water-wave {
+            position: absolute;
+            top: -12px;
+            left: 0;
+            width: 200%;
+            height: 24px;
+            background: rgba(14, 165, 233, 0.72);
+            border-radius: 38% 42% 40% 40% / 40% 40% 40% 40%;
+            animation: wave-anim 8s infinite linear;
+        }
+
+        .water-wave-secondary {
+            position: absolute;
+            top: -16px;
+            left: -50%;
+            width: 200%;
+            height: 24px;
+            background: rgba(2, 132, 199, 0.4);
+            border-radius: 40%;
+            animation: wave-anim-reverse 12s infinite linear;
+            opacity: 0.8;
+        }
+
+        @keyframes wave-anim {
+            0% { transform: translateX(0) rotate(0deg); }
+            100% { transform: translateX(-50%) rotate(360deg); }
+        }
+
+        @keyframes wave-anim-reverse {
+            0% { transform: translateX(0) rotate(360deg); }
+            100% { transform: translateX(-50%) rotate(0deg); }
+        }
+
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(14, 165, 233, 0.2);
+            transform: scale(0);
+            animation: ripple-effect 0.8s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes ripple-effect {
+            to { transform: scale(3.5); opacity: 0; }
+        }
+
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(14, 165, 233, 0.15);
+            border-radius: 10px;
+        }
+
+        .bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.45);
+            border-radius: 50%;
+            bottom: 0;
+            animation: float-up var(--duration, 4s) infinite ease-in;
+        }
+
+        @keyframes float-up {
+            0% { transform: translateY(0) scale(1); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-180px) scale(0.4); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex items-center justify-center p-0 sm:p-4 overflow-x-hidden">
+
+    <div class="w-full max-w-[420px] h-[100vh] sm:h-[840px] glass-panel sm:rounded-[36px] flex flex-col justify-between overflow-hidden relative border-none sm:border border-sky-100">
+        
+        <!-- Header -->
+        <header class="p-5 pb-2 flex flex-col gap-3 shrink-0">
+            <div class="flex justify-between items-start">
+                <div class="flex flex-col">
+                    <span class="text-[9px] text-sky-600/90 font-extrabold uppercase tracking-widest bg-sky-100/60 px-2.5 py-1 rounded-md border border-sky-200/30 w-max mb-1.5 shadow-sm">
+                        מעקב הידרציה מתקדם
+                    </span>
+                    <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-sky-800 via-indigo-700 to-blue-900 bg-clip-text text-transparent">
+                        מד-מים
+                    </h1>
+                </div>
+                <!-- Day Streak -->
+                <div class="bg-sky-50/90 border border-sky-200/50 flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold shadow-sm mt-1">
+                    <span class="flex gap-1" id="streakDots">
+                        <!-- Dots rendered by JS -->
+                    </span>
+                    <span id="streakText" class="text-slate-700 font-bold">רצף של 14 ימים</span>
+                </div>
+            </div>
+            
+            <!-- Dynamic Coach Message -->
+            <div class="bg-sky-50/70 border-r-4 border-sky-500/80 p-3 rounded-l-xl rounded-r-sm text-xs leading-relaxed text-slate-700 transition-all duration-300 shadow-inner border border-sky-100/50" id="contextMsg">
+                מנתח מדדי הידרציה אישיים...
+            </div>
+        </header>
+
+        <!-- Dynamic Screen Content Areas -->
+        <main class="flex-1 overflow-y-auto px-5 pb-20 custom-scroll relative">
+            
+            <!-- SCREEN 1: HOME (Active by default) -->
+            <section id="screen-home" class="screen-tab flex flex-col items-center justify-around h-full gap-4 py-2">
+                <!-- Vessel area -->
+                <div class="relative w-full flex flex-col items-center justify-center py-2" id="vesselArea">
+                    <div class="vessel-outer" id="vesselElement">
+                        <div class="water-layer" id="waterLayer">
+                            <div class="water-wave"></div>
+                            <div class="water-wave-secondary"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Sound Permission Notification Toast -->
+                    <div id="soundToast" class="absolute top-1 bg-sky-50/95 text-sky-800 text-[10px] font-bold px-3 py-1.5 rounded-full border border-sky-200/60 flex items-center gap-1.5 cursor-pointer transition-opacity duration-300 shadow-sm">
+                        <i class="material-icons-round text-xs text-sky-500">volume_up</i>
+                        <span>לחץ להפעלת סאונד מים דינמי</span>
+                    </div>
+
+                    <!-- Progress Percentage -->
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-[-10px]">
+                        <span class="text-4xl font-extrabold text-slate-900 tracking-tight drop-shadow-sm" id="percentDisplay">0%</span>
+                        <span class="text-[10px] text-slate-500 font-bold tracking-widest uppercase mt-0.5">מהיעד היומי</span>
+                    </div>
+                </div>
+
+                <!-- Stats and Goals -->
+                <div class="text-center w-full">
+                    <h2 class="text-3xl font-light tracking-tight text-slate-900" id="intakeDisplay">
+                        0.0 <span class="text-lg text-slate-400 font-normal">/ 2.7 ל׳</span>
+                    </h2>
+                    
+                    <!-- Smart Integration Note -->
+                    <div class="flex items-center justify-center gap-1.5 mt-2.5 text-[10px] text-slate-500 font-medium">
+                        <i class="material-icons-round text-xs text-emerald-600 animate-pulse">sync</i>
+                        <span class="tracking-wide">סונכרן עם AI Health ומחשבון פעילות</span>
+                    </div>
+                </div>
+
+                <!-- Quick Floating Action Menu Trigger -->
+                <div class="relative w-full flex justify-center py-1">
+                    <div class="relative" id="fabWrapper">
+                        <!-- Main Add FAB -->
+                        <button id="fabMain" class="w-14 h-14 rounded-full bg-gradient-to-tr from-sky-600 via-sky-500 to-indigo-500 text-white flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 relative z-30">
+                            <i class="material-icons-round text-3xl">add</i>
+                        </button>
+                        
+                        <!-- Floating drinks array -->
+                        <div class="absolute bottom-16 left-1/2 -translate-x-1/2 flex gap-3 transition-all duration-300 opacity-0 pointer-events-none scale-90 z-20" id="drinkOptions">
+                            <!-- Water Cup -->
+                            <button class="drink-btn flex flex-col items-center gap-1 bg-sky-50/90 border border-sky-200/50 p-2.5 rounded-2xl w-16 shadow-md transition-transform active:scale-90 text-slate-800" data-type="water" data-amount="350">
+                                <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shadow-sm"><i class="material-icons-round text-lg">water_drop</i></span>
+                                <span class="text-[10px] font-bold">מים</span>
+                                <span class="text-[9px] text-slate-500">350 מ״ל</span>
+                            </button>
+                            <!-- Coffee Cup -->
+                            <button class="drink-btn flex flex-col items-center gap-1 bg-amber-50/90 border border-amber-200/50 p-2.5 rounded-2xl w-16 shadow-md transition-transform active:scale-90 text-slate-800" data-type="coffee" data-amount="250">
+                                <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shadow-sm"><i class="material-icons-round text-lg">local_cafe</i></span>
+                                <span class="text-[10px] font-bold">קפה</span>
+                                <span class="text-[9px] text-slate-500">250 מ״ל</span>
+                            </button>
+                            <!-- Soda / Bubble Water -->
+                            <button class="drink-btn flex flex-col items-center gap-1 bg-emerald-50/90 border border-emerald-200/50 p-2.5 rounded-2xl w-16 shadow-md transition-transform active:scale-90 text-slate-800" data-type="soda" data-amount="330">
+                                <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shadow-sm"><i class="material-icons-round text-lg">blur_on</i></span>
+                                <span class="text-[10px] font-bold">סודה</span>
+                                <span class="text-[9px] text-slate-500">330 מ״ל</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Home Quick Mini-Graph Widget -->
+                <div class="w-full bg-sky-100/40 border border-sky-200/30 rounded-2xl p-3 mt-1 shadow-sm">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-slate-600">מגמה שבועית</span>
+                        <span class="text-[10px] text-slate-400">יעדים שהושלמו</span>
+                    </div>
+                    <div class="flex justify-between items-end h-10" id="miniHistoryDays">
+                        <!-- Tiny Bars dynamically added -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- SCREEN 2: LOG & HISTORY (יומן שתייה) -->
+            <section id="screen-log" class="screen-tab hidden flex-col gap-4 py-4 h-full">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-slate-800">פירוט שתייה היום</h3>
+                    <button id="clearTodayBtn" class="text-xs text-rose-600 bg-rose-50/80 hover:bg-rose-100 border border-rose-200/40 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1 shadow-sm">
+                        <i class="material-icons-round text-sm">restart_alt</i>
+                        איפוס היום
+                    </button>
+                </div>
+
+                <!-- Custom Drink Creator -->
+                <div class="bg-sky-50/60 border border-sky-200/40 rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+                    <span class="text-xs font-bold text-slate-600">הוספת כמות מותאמת אישית</span>
+                    <div class="flex gap-2">
+                        <input type="number" id="customAmountInput" placeholder="מ״ל (לדוגמה: 500)" class="flex-1 bg-white/90 border border-slate-300/80 rounded-xl px-3 py-2 text-sm text-center focus:outline-none focus:border-sky-500 text-slate-800 shadow-inner">
+                        <button id="addCustomDrinkBtn" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm px-4 py-2 rounded-xl transition-colors shadow-md">
+                            הוסף
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Today's detailed log lists -->
+                <div class="flex flex-col gap-2 flex-1">
+                    <span class="text-xs font-bold text-slate-500 mb-1">כוסות שנרשמו</span>
+                    <div id="todayLogsContainer" class="flex flex-col gap-2 max-h-[160px] overflow-y-auto custom-scroll pr-1">
+                        <!-- Drink rows injected here -->
+                    </div>
+                </div>
+
+                <!-- Weekly summary analytics -->
+                <div class="bg-sky-50/60 border border-sky-200/40 rounded-2xl p-4 shadow-sm">
+                    <span class="text-xs font-bold text-slate-600 block mb-3">אחוזי השלמת יעד שבועיים</span>
+                    <div class="flex justify-between items-end h-20 px-2" id="weeklyDetailedGraph">
+                        <!-- Custom rendered bar chart -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- SCREEN 3: AI COACH & CHAT (מאמן AI החדש!) -->
+            <section id="screen-ai-coach" class="screen-tab hidden flex-col gap-4 py-4 h-full">
+                <div class="flex flex-col gap-1">
+                    <h3 class="text-base font-bold bg-gradient-to-r from-sky-800 to-indigo-800 bg-clip-text text-transparent flex items-center gap-1.5">
+                        <i class="material-icons-round text-lg text-sky-600 animate-pulse">psychology</i>
+                        מאמן ההידרציה החכם
+                    </h3>
+                    <p class="text-[10px] text-slate-500 font-medium leading-relaxed">רשום ארוחות ונוזלים בשפה חופשית או התייעץ איתי על הרגלי הבריאות שלך.</p>
+                </div>
+
+                <!-- AI Quick Logger Free Speech Input -->
+                <div class="bg-emerald-50/50 border border-emerald-200/40 rounded-2xl p-3 flex flex-col gap-2 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-emerald-800 flex items-center gap-1">
+                            <i class="material-icons-round text-sm">edit_note</i>
+                            יומן בינה מלאכותית בשפה חופשית
+                        </span>
+                        <span class="text-[9px] bg-emerald-500/90 text-white px-1.5 py-0.5 rounded font-bold shadow-sm">חדש!</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="aiLogInput" placeholder="דוגמה: שתיתי חצי ליטר מים ואכלתי אשכול ענבים..." class="flex-1 bg-white/90 border border-slate-300/80 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-emerald-500 text-right text-slate-800 shadow-inner">
+                        <button id="aiLogSubmit" class="bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition-all hover:brightness-110 flex items-center gap-1 shrink-0 shadow-md">
+                            <i class="material-icons-round text-xs">insights</i>
+                            רשום
+                        </button>
+                    </div>
+                    <div id="aiLogLoading" class="hidden items-center justify-center gap-1.5 py-1 text-[10px] text-emerald-600 font-bold">
+                        <svg class="animate-spin h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>הבינה המלאכותית מחשבת את המים...</span>
+                    </div>
+                </div>
+
+                <!-- AI Chat Section -->
+                <div class="bg-sky-50/40 border border-sky-200/40 rounded-2xl p-3 flex-1 flex flex-col gap-2 justify-between shadow-sm">
+                    <span class="text-[11px] font-bold text-sky-700 flex items-center gap-1 shrink-0">
+                        <i class="material-icons-round text-sm">chat_bubble_outline</i>
+                        התייעצות עם מאמן ההידרציה
+                    </span>
+
+                    <!-- Chat Container -->
+                    <div id="aiChatbox" class="flex-1 overflow-y-auto max-h-[170px] custom-scroll flex flex-col gap-2 p-1 text-[11px]">
+                        <!-- Default Coach Greeting -->
+                        <div class="self-start bg-slate-100/80 border border-slate-200/40 rounded-2xl rounded-tr-sm p-2.5 max-w-[85%] leading-relaxed text-slate-800 shadow-sm">
+                            שלום! אני מאמן ההידרציה האישי שלך. 💧 
+                            תוכל לשאול אותי הכל: האם קפאין באמת מייבש? כמה לשתות בזמן אימון אינטנסיבי? או איך שתיית מים משפיעה על הריכוז. במה נתחיל?
+                        </div>
+                    </div>
+
+                    <!-- Suggestion Chips Scroll -->
+                    <div class="flex gap-1.5 overflow-x-auto py-1 custom-scroll shrink-0" id="aiChipsContainer">
+                        <button class="ai-suggest-chip text-[9px] bg-sky-100/50 hover:bg-sky-100/80 border border-sky-200/30 text-sky-800 rounded-full px-2.5 py-1 whitespace-nowrap font-medium shadow-sm">כמה לשתות בזמן אימונים?</button>
+                        <button class="ai-suggest-chip text-[9px] bg-sky-100/50 hover:bg-sky-100/80 border border-sky-200/30 text-sky-800 rounded-full px-2.5 py-1 whitespace-nowrap font-medium shadow-sm">האם קפה מייבש אותי?</button>
+                        <button class="ai-suggest-chip text-[9px] bg-sky-100/50 hover:bg-sky-100/80 border border-sky-200/30 text-sky-800 rounded-full px-2.5 py-1 whitespace-nowrap font-medium shadow-sm">איך מים משפרים את העור?</button>
+                    </div>
+
+                    <!-- AI Input Bar -->
+                    <div class="flex gap-2 shrink-0">
+                        <input type="text" id="aiChatInput" placeholder="שאל את המאמן..." class="flex-1 bg-white/90 border border-slate-300/80 rounded-xl px-3 py-1.5 text-xs text-right focus:outline-none focus:border-sky-500 text-slate-800 shadow-inner">
+                        <button id="aiChatSend" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-4 py-1.5 rounded-xl transition-all flex items-center justify-center shrink-0 shadow-md">
+                            <i class="material-icons-round text-sm">send</i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SCREEN 4: ACHIEVEMENTS (הישגים) -->
+            <section id="screen-achievements" class="screen-tab hidden flex-col gap-4 py-4">
+                <h3 class="text-lg font-bold text-slate-800">מדליות והישגי הידרציה</h3>
+                <p class="text-xs text-slate-500">התמידו בשתייה בריאה לאורך זמן כדי לפתוח עיטורי פרימיום יוקרתיים.</p>
+
+                <!-- Badge Grid -->
+                <div class="grid grid-cols-2 gap-3" id="achievementsGrid">
+                    <!-- Achievements will be dynamically created by Javascript to track state -->
+                </div>
+
+                <!-- Streak Motivation -->
+                <div class="bg-amber-50/50 border border-amber-200/40 rounded-2xl p-4 flex items-center gap-3 shadow-sm">
+                    <span class="w-12 h-12 rounded-full bg-amber-100/65 text-amber-700 flex items-center justify-center shrink-0 shadow-inner">
+                        <i class="material-icons-round text-2xl">local_fire_department</i>
+                    </span>
+                    <div>
+                        <h4 class="text-xs font-bold text-amber-800">האתגר היומי פעיל</h4>
+                        <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">רצף של 14 ימים מקנה לך תואר מומחה. שמור על המומנטום!</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SCREEN 5: SETTINGS & CALCULATOR (הגדרות) -->
+            <section id="screen-settings" class="screen-tab hidden flex-col gap-4 py-4">
+                <h3 class="text-lg font-bold text-slate-800">הגדרות פרופיל ויעד</h3>
+
+                <!-- Smart Hydration Calculator -->
+                <div class="bg-sky-50/40 border border-sky-200/30 rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+                    <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                        <i class="material-icons-round text-sm text-sky-500">calculate</i>
+                        מחשבון יעד מותאם אישית
+                    </span>
+                    
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[10px] text-slate-500 font-bold">שם פרטי</label>
+                        <input type="text" id="nameInput" placeholder="הכנס את שמך" class="bg-white border border-slate-300 rounded-lg p-2 text-xs focus:outline-none focus:border-sky-500 text-slate-800 shadow-inner">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mt-1">
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[10px] text-slate-500 font-bold">משקל גוף (ק״ג)</label>
+                            <input type="number" id="weightInput" value="70" class="bg-white border border-slate-300 rounded-lg p-2 text-xs focus:outline-none focus:border-sky-500 text-center text-slate-800 shadow-inner">
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[10px] text-slate-500 font-bold">רמת פעילות</label>
+                            <select id="activityInput" class="bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none focus:border-sky-500 shadow-sm">
+                                <option value="low">נמוכה (משרדית)</option>
+                                <option value="med" selected>בינונית (הליכה/ספורט קל)</option>
+                                <option value="high">גבוהה (אימונים קשים)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[10px] text-slate-500 font-bold">מזג אוויר נוכחי</label>
+                        <select id="weatherInput" class="bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none focus:border-sky-500 shadow-sm">
+                            <option value="cool">חורפי / קריר</option>
+                            <option value="mild" selected>ממוזג / נעים</option>
+                            <option value="hot">חם / קיצי</option>
+                        </select>
+                    </div>
+
+                    <button id="calculateGoalBtn" class="w-full bg-gradient-to-r from-sky-600 via-sky-500 to-indigo-500 hover:brightness-105 text-white text-xs font-bold py-2 rounded-xl mt-1 transition-all shadow-md">
+                        חשב ועדכן יעד יומי
+                    </button>
+                </div>
+
+                <!-- Custom Direct Goal Input -->
+                <div class="bg-sky-50/40 border border-sky-200/30 rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+                    <span class="text-xs font-bold text-slate-700">הגדרת יעד ידנית</span>
+                    <div class="flex gap-2 items-center">
+                        <input type="number" id="manualGoalInput" value="2700" step="100" class="flex-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-center focus:outline-none focus:border-sky-500 text-slate-800 shadow-inner">
+                        <span class="text-xs text-slate-500">מ״ל</span>
+                        <button id="updateManualGoalBtn" class="bg-sky-100/50 hover:bg-sky-100 border border-sky-200/40 text-sky-700 text-xs font-bold px-3 py-2 rounded-lg shadow-sm">
+                            עדכן
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Audio Switch and Feedback Settings -->
+                <div class="bg-sky-50/40 border border-sky-200/30 rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+                    <span class="text-xs font-bold text-slate-700">הגדרות מערכת</span>
+                    
+                    <div class="flex justify-between items-center">
+                        <div class="flex flex-col">
+                            <span class="text-xs text-slate-800 font-bold">אפקטים קוליים</span>
+                            <span class="text-[9px] text-slate-500 font-medium">צלילים מסונתזים ויוקרתיים בלחיצה</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="soundToggle" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500 shadow-inner"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Advanced Tools: Reset Data -->
+                <div class="bg-rose-50/50 border border-rose-200/30 rounded-2xl p-4 shadow-sm">
+                    <span class="text-xs font-bold text-rose-700 block mb-1">אזור אזהרה</span>
+                    <p class="text-[9px] text-slate-500 mb-3 font-medium">מחיקת נתוני ההתקדמות לצמיתות, איפוס היסטוריה מלאה ורצף ימים.</p>
+                    <button id="hardResetBtn" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold py-2 rounded-xl border border-rose-200/40 transition-all shadow-sm">
+                        איפוס כל נתוני האפליקציה
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Tab Navigation Bar -->
+        <nav class="absolute bottom-0 left-0 right-0 h-16 bg-white/95 border-t border-sky-100 flex justify-around items-center px-1 z-40 backdrop-filter var(--glass-blur)">
+            <!-- Tab Home -->
+            <button class="nav-tab-btn flex flex-col items-center justify-center w-14 h-12 text-sky-600" data-target="screen-home">
+                <i class="material-icons-round text-xl">home</i>
+                <span class="text-[8px] mt-0.5 font-bold">ראשי</span>
+            </button>
+            <!-- Tab Log -->
+            <button class="nav-tab-btn flex flex-col items-center justify-center w-14 h-12 text-slate-500 hover:text-slate-700" data-target="screen-log">
+                <i class="material-icons-round text-xl">history</i>
+                <span class="text-[8px] mt-0.5 font-bold">יומן יום</span>
+            </button>
+            <!-- Tab AI Coach -->
+            <button class="nav-tab-btn flex flex-col items-center justify-center w-14 h-12 text-slate-500 hover:text-slate-700 relative" data-target="screen-ai-coach">
+                <i class="material-icons-round text-xl">smart_toy</i>
+                <span class="text-[8px] mt-0.5 font-bold">מאמן AI</span>
+                <span class="absolute top-1.5 left-3.5 w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+            </button>
+            <!-- Tab Achievements -->
+            <button class="nav-tab-btn flex flex-col items-center justify-center w-14 h-12 text-slate-500 hover:text-slate-700" data-target="screen-achievements">
+                <i class="material-icons-round text-xl">emoji_events</i>
+                <span class="text-[8px] mt-0.5 font-bold">הישגים</span>
+            </button>
+            <!-- Tab Settings -->
+            <button class="nav-tab-btn flex flex-col items-center justify-center w-14 h-12 text-slate-500 hover:text-slate-700" data-target="screen-settings">
+                <i class="material-icons-round text-xl">settings</i>
+                <span class="text-[8px] mt-0.5 font-bold">הגדרות</span>
+            </button>
+        </nav>
+
+        <!-- Custom Notification Overlay Banner -->
+        <div id="toastBanner" class="absolute top-16 left-1/2 -translate-x-1/2 bg-white/98 border border-sky-100 px-4 py-3 rounded-2xl w-[90%] flex items-center gap-3 shadow-lg transition-all duration-300 transform scale-90 opacity-0 pointer-events-none z-50">
+            <div id="toastIconBox" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0">
+                <i class="material-icons-round" id="toastIcon">info</i>
+            </div>
+            <div class="flex-1">
+                <h5 class="text-xs font-bold text-slate-800" id="toastTitle">התראה</h5>
+                <p class="text-[10px] text-slate-500" id="toastDesc">הפעולה בוצעה בהצלחה.</p>
+            </div>
+        </div>
+
+        <!-- Custom Confirmation Dialog Overlays -->
+        <div id="confirmModal" class="absolute inset-0 bg-slate-900/30 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
+            <div class="bg-white/98 max-w-[320px] w-full p-5 rounded-3xl border border-sky-100 shadow-2xl flex flex-col gap-4 text-center">
+                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                    <i class="material-icons-round text-2xl">warning_amber</i>
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold text-slate-800" id="confirmTitle">אישור פעולה</h4>
+                    <p class="text-xs text-slate-500 mt-2 leading-relaxed" id="confirmText">האם אתה בטוח שברצונך לבצע פעולה זו?</p>
+                </div>
+                <div class="flex gap-2.5 mt-2">
+                    <button id="confirmYes" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-2 rounded-xl transition-all shadow-md">כן, בצע</button>
+                    <button id="confirmNo" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2 rounded-xl border border-slate-200 transition-all">ביטול</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Onboarding / Personal Details Modal Overlay -->
+    <div id="onboardingModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[100] flex items-center justify-center p-4 transition-all duration-500 opacity-0 pointer-events-none">
+        <div class="bg-gradient-to-tr from-[#f8fafc]/95 to-[#e5edf4]/95 max-w-[360px] w-full p-6 rounded-[28px] border border-sky-200/50 shadow-2xl flex flex-col gap-4 text-right">
+            <div class="text-center">
+                <span class="w-12 h-12 rounded-full bg-sky-100/80 text-sky-600 flex items-center justify-center mx-auto mb-2 shadow-sm border border-sky-200/30">
+                    <i class="material-icons-round text-2xl">person_add</i>
+                </span>
+                <h3 class="text-lg font-extrabold bg-gradient-to-r from-sky-800 to-indigo-800 bg-clip-text text-transparent">ברוכים הבאים למד-מים!</h3>
+                <p class="text-xs text-slate-500 mt-1">בואו נגדיר יחד יעד הידרציה מדויק עבורכם.</p>
+            </div>
+            
+            <div class="flex flex-col gap-3 mt-1 text-xs">
+                <div class="flex flex-col gap-1">
+                    <label class="text-[10px] text-slate-500 font-bold">איך לקרוא לך? (שם פרטי)</label>
+                    <input type="text" id="onboardName" placeholder="ישראל ישראלי" class="bg-white border border-slate-300/80 rounded-xl px-3 py-2 text-right focus:outline-none focus:border-sky-500 text-slate-800 shadow-inner">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[10px] text-slate-500 font-bold">משקל גוף (ק״ג)</label>
+                        <input type="number" id="onboardWeight" value="70" class="bg-white border border-slate-300/80 rounded-xl px-3 py-2 text-center focus:outline-none focus:border-sky-500 text-slate-800 shadow-inner">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[10px] text-slate-500 font-bold">רמת פעילות</label>
+                        <select id="onboardActivity" class="bg-white border border-slate-300/80 rounded-xl px-2 py-2 text-slate-800 focus:outline-none focus:border-sky-500 shadow-sm">
+                            <option value="low">נמוכה (משרדית)</option>
+                            <option value="med" selected>בינונית (ספורט קל)</option>
+                            <option value="high">גבוהה (אימונים קשים)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-[10px] text-slate-500 font-bold">מזג אוויר נוכחי באזורך</label>
+                    <select id="onboardWeather" class="bg-white border border-slate-300/80 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-sky-500 shadow-sm">
+                        <option value="cool">חורפי / קריר</option>
+                        <option value="mild" selected>ממוזג / נעים</option>
+                        <option value="hot">חם / קיצי</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="onboardSubmitBtn" class="w-full bg-gradient-to-r from-sky-600 to-indigo-600 hover:brightness-105 text-white font-bold text-xs py-3 rounded-xl transition-all shadow-md mt-2">
+                שמור והתחל לעקוב
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Constants
+        const CONFIG = {
+            multipliers: { water: 1.0, coffee: 0.8, soda: 0.95 },
+            achievements: [
+                { id: 'first_drop', title: 'טיפה ראשונה', desc: 'הקלט את כוס השתייה הראשונה שלך', icon: 'opacity', color: 'bg-sky-100/80 text-sky-600 border border-sky-200/30' },
+                { id: 'halfway', title: 'חצי הדרך', desc: 'השלם 50% מהיעד היומי שלך', icon: 'trending_up', color: 'bg-blue-100/80 text-blue-600 border border-blue-200/30' },
+                { id: 'perfect_day', title: 'מאזן מושלם', desc: 'הגעת ל-100% מהיעד היומי', icon: 'done_all', color: 'bg-emerald-100/80 text-emerald-600 border border-emerald-200/30' },
+                { id: 'coffee_lover', title: 'חובב קפאין', desc: 'הקלט משקה קפה ביומן', icon: 'local_cafe', color: 'bg-amber-100/80 text-amber-600 border border-amber-200/30' },
+                { id: 'hydration_master', title: 'מומחה לחות', desc: 'צבור רצף של 5 ימים לפחות', icon: 'military_tech', color: 'bg-violet-100/80 text-violet-600 border border-violet-200/30' },
+                { id: 'limit_breaker', title: 'מעבר למצופה', desc: 'עקוף את היעד היומי ביותר מ-10%', icon: 'bolt', color: 'bg-yellow-100/80 text-yellow-600 border border-yellow-200/30' }
+            ]
+        };
+
+        // State definition with fallback
+        let state = {
+            onboardingComplete: false,
+            userName: '',
+            currentIntake: 0,
+            dynamicGoal: 2700,
+            streak: 14,
+            soundsEnabled: true,
+            weight: 70,
+            activity: 'med',
+            weather: 'mild',
+            todayLogs: [], 
+            history: [
+                { day: 'א׳', percent: 85 },
+                { day: 'ב׳', percent: 100 },
+                { day: 'ג׳', percent: 65 },
+                { day: 'ד׳', percent: 90 },
+                { day: 'ה׳', percent: 100 },
+                { day: 'ו׳', percent: 45 },
+                { day: 'ש׳', percent: 0 }
+            ],
+            unlockedAchievements: [],
+            chatHistory: []
+        };
+
+        // Active Dialog Resolver Callbacks
+        let pendingConfirmCallback = null;
+
+        // DOM elements cache
+        const fabWrapper = document.getElementById('fabWrapper');
+        const fabMain = document.getElementById('fabMain');
+        const drinkOptions = document.getElementById('drinkOptions');
+        const waterLayer = document.getElementById('waterLayer');
+        const intakeDisplay = document.getElementById('intakeDisplay');
+        const percentDisplay = document.getElementById('percentDisplay');
+        const contextMsg = document.getElementById('contextMsg');
+        const streakText = document.getElementById('streakText');
+        const streakDotsContainer = document.getElementById('streakDots');
+        const miniHistoryDays = document.getElementById('miniHistoryDays');
+        const weeklyDetailedGraph = document.getElementById('weeklyDetailedGraph');
+        const vesselElement = document.getElementById('vesselElement');
+        const vesselArea = document.getElementById('vesselArea');
+        const soundToast = document.getElementById('soundToast');
+        
+        // Navigation targets
+        const tabs = document.querySelectorAll('.nav-tab-btn');
+        const screens = document.querySelectorAll('.screen-tab');
+
+        // Audio synthesis
+        let audioCtxStarted = false;
+
+        async function initAudio() {
+            if (!audioCtxStarted) {
+                await Tone.start();
+                audioCtxStarted = true;
+                soundToast.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        function playDropSound() {
+            if (!state.soundsEnabled) return;
+            try {
+                const synth = new Tone.MonoSynth({
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.005, decay: 0.1, sustain: 0.05, release: 0.15 }
+                }).toDestination();
+                
+                synth.triggerAttackRelease("C5", "16n");
+                synth.frequency.rampTo("E6", 0.08);
+            } catch (e) {
+                console.log("Audio logic error: ", e);
+            }
+        }
+
+        function playSuccessSound() {
+            if (!state.soundsEnabled) return;
+            try {
+                const synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.05, decay: 0.15, sustain: 0.2, release: 0.3 }
+                }).toDestination();
+                
+                const now = Tone.now();
+                synth.triggerAttackRelease("C5", "8n", now);
+                synth.triggerAttackRelease("E5", "8n", now + 0.08);
+                synth.triggerAttackRelease("G5", "8n", now + 0.16);
+                synth.triggerAttackRelease("C6", "4n", now + 0.24);
+            } catch (e) {
+                console.log("Audio success error:", e);
+            }
+        }
+
+        // Custom Confirmation dialog (safe replacement of confirm)
+        function customConfirm(title, text, callback) {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmTitle').innerText = title;
+            document.getElementById('confirmText').innerText = text;
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100');
+            pendingConfirmCallback = callback;
+        }
+
+        function closeConfirmModal(success) {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('opacity-100');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            if (success && pendingConfirmCallback) {
+                pendingConfirmCallback();
+            }
+            pendingConfirmCallback = null;
+        }
+
+        // Register custom confirm triggers
+        document.getElementById('confirmYes').addEventListener('click', () => closeConfirmModal(true));
+        document.getElementById('confirmNo').addEventListener('click', () => closeConfirmModal(false));
+
+        // Notifications
+        function showToast(title, desc, type = 'info') {
+            const toast = document.getElementById('toastBanner');
+            const iconBox = document.getElementById('toastIconBox');
+            const icon = document.getElementById('toastIcon');
+            const titleEl = document.getElementById('toastTitle');
+            const descEl = document.getElementById('toastDesc');
+
+            titleEl.innerText = title;
+            descEl.innerText = desc;
+
+            if (type === 'success') {
+                iconBox.className = "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-emerald-100 text-emerald-600 shadow-sm border border-emerald-200/40";
+                icon.innerText = "check_circle";
+            } else if (type === 'error') {
+                iconBox.className = "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-rose-100 text-rose-600 shadow-sm border border-rose-200/40";
+                icon.innerText = "error";
+            } else if (type === 'achievement') {
+                iconBox.className = "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-amber-100 text-amber-600 shadow-sm border border-amber-200/40";
+                icon.innerText = "stars";
+            } else {
+                iconBox.className = "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-sky-100 text-sky-600 shadow-sm border border-sky-200/40";
+                icon.innerText = "info";
+            }
+
+            toast.classList.remove('scale-90', 'opacity-0', 'pointer-events-none');
+            toast.classList.add('scale-100', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('scale-100', 'opacity-100');
+                toast.classList.add('scale-90', 'opacity-0', 'pointer-events-none');
+            }, 4000);
+        }
+
+        // State persistence
+        function loadState() {
+            const saved = localStorage.getItem('aquaflow_premium_v3_ai');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                } catch (e) {
+                    console.error("Failed to parse state", e);
+                }
+            } else {
+                // Prepopulate a log for beautiful onboarding preview
+                state.todayLogs = [
+                    { id: 'dummy_1', type: 'water', amount: 350, effectiveAmount: 350, time: '08:30' }
+                ];
+                state.currentIntake = 350;
+            }
+
+            // Chat default welcoming with user's name
+            if (!state.chatHistory || state.chatHistory.length === 0) {
+                state.chatHistory = [
+                    { role: 'model', text: `שלום ${state.userName || ''}! אני מאמן ההידרציה האישי שלך. 💧 תוכל לשאול אותי הכל: האם קפאין באמת מייבש? כמה לשתות בזמן אימון אינטנסיבי? או איך שתיית מים משפיעה על הריכוז. במה נתחיל?` }
+                ];
+            }
+
+            saveState();
+
+            // Trigger onboarding check
+            if (!state.onboardingComplete) {
+                showOnboarding();
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('aquaflow_premium_v3_ai', JSON.stringify(state));
+        }
+
+        // Onboarding Display Control
+        function showOnboarding() {
+            const modal = document.getElementById('onboardingModal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function hideOnboarding() {
+            const modal = document.getElementById('onboardingModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        // Handle Onboarding Onsubmit
+        document.getElementById('onboardSubmitBtn').addEventListener('click', () => {
+            const name = document.getElementById('onboardName').value.trim();
+            const weight = parseFloat(document.getElementById('onboardWeight').value) || 70;
+            const activity = document.getElementById('onboardActivity').value;
+            const weather = document.getElementById('onboardWeather').value;
+
+            if (!name) {
+                showToast("שדה חסר", "נא להזין את שמך הפרטי כדי שנוכל לפנות אליך בצורה מותאמת אישית.", "error");
+                return;
+            }
+
+            // Calculate Dynamic Goal
+            let calculatedGoal = weight * 35;
+            if (activity === 'med') calculatedGoal += 300;
+            else if (activity === 'high') calculatedGoal += 750;
+
+            if (weather === 'cool') calculatedGoal -= 200;
+            else if (weather === 'hot') calculatedGoal += 450;
+
+            calculatedGoal = Math.max(1200, Math.min(calculatedGoal, 5500));
+            calculatedGoal = Math.round(calculatedGoal / 100) * 100;
+
+            // Update State
+            state.userName = name;
+            state.weight = weight;
+            state.activity = activity;
+            state.weather = weather;
+            state.dynamicGoal = calculatedGoal;
+            state.onboardingComplete = true;
+
+            // Re-initialize custom welcome
+            state.chatHistory = [
+                { role: 'model', text: `שלום ${name}! אני מאמן ההידרציה האישי שלך. 💧 תוכל לשאול אותי הכל: האם קפאין באמת מייבש? כמה לשתות בזמן אימון אינטנסיבי? או איך שתיית מים משפיעה על הריכוז. במה נתחיל?` }
+            ];
+
+            saveState();
+            hideOnboarding();
+            renderUI();
+            renderChatHistory();
+
+            showToast("הרשמה הושלמה!", `שלום ${name}, הגדרנו עבורך יעד חכם של ${(calculatedGoal/1000).toFixed(1)} ל׳`, "success");
+            initAudio();
+            playSuccessSound();
+        });
+
+        // Dynamic context advice generator
+        function updateContextMessage() {
+            const hour = new Date().getHours();
+            const progress = (state.currentIntake / state.dynamicGoal) * 100;
+            const userRef = state.userName ? ` ${state.userName}` : "";
+            let msg = "";
+
+            if (hour < 12) {
+                msg = `<span>בוקר טוב${userRef}.</span> קצב פתיחת היום שלך יציב. צריכת נוזלים כעת תתמוך בריכוז מירבי.`;
+            } else if (hour < 18) {
+                if (progress < 50) {
+                    msg = `<span>המשך צהריים נעים${userRef}.</span> נרשמה האטה קלה בקצב השתייה. כוס מים תחזיר אותך לאיזון.`;
+                } else {
+                    msg = `<span>התקדמות מצוינת${userRef}.</span> עברת את מחצית היעד היומי. הגוף שומר על הידרציה תקינה.`;
+                }
+            } else {
+                if (progress >= 100) {
+                    msg = `<span>היעד היומי הושג${userRef}.</span> הגעת לאיזון נוזלים מושלם. רצף הימים שלך נשמר ללא רבב.`;
+                } else {
+                    msg = `<span>ערב שקט${userRef}.</span> נדרשת כמות קטנה נוספת על מנת להשלים את טבעת היעד היומית.`;
+                }
+            }
+            contextMsg.innerHTML = msg;
+        }
+
+        // Gamification / Achievements validation engine
+        function checkAchievements() {
+            let newlyUnlocked = [];
+
+            if (state.todayLogs.length > 0 && !state.unlockedAchievements.includes('first_drop')) {
+                newlyUnlocked.push('first_drop');
+            }
+            const hasCoffee = state.todayLogs.some(l => l.type === 'coffee');
+            if (hasCoffee && !state.unlockedAchievements.includes('coffee_lover')) {
+                newlyUnlocked.push('coffee_lover');
+            }
+            const pct = (state.currentIntake / state.dynamicGoal) * 100;
+            if (pct >= 50 && !state.unlockedAchievements.includes('halfway')) {
+                newlyUnlocked.push('halfway');
+            }
+            if (pct >= 100 && !state.unlockedAchievements.includes('perfect_day')) {
+                newlyUnlocked.push('perfect_day');
+            }
+            if (pct >= 110 && !state.unlockedAchievements.includes('limit_breaker')) {
+                newlyUnlocked.push('limit_breaker');
+            }
+            if (state.streak >= 5 && !state.unlockedAchievements.includes('hydration_master')) {
+                newlyUnlocked.push('hydration_master');
+            }
+
+            if (newlyUnlocked.length > 0) {
+                newlyUnlocked.forEach(badgeId => {
+                    state.unlockedAchievements.push(badgeId);
+                    const badgeObj = CONFIG.achievements.find(a => a.id === badgeId);
+                    if (badgeObj) {
+                        showToast(`עיטור פרימיום נפתח!`, badgeObj.title, 'achievement');
+                    }
+                });
+                playSuccessSound();
+                saveState();
+                renderAchievements();
+            }
+        }
+
+        // API Utilities (with retry logic and exponential backoff)
+        async function fetchWithBackoff(url, payload, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                    if (response.status === 429) {
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                }
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+            throw new Error("Failed to contact Gemini API after retries");
+        }
+
+        // Gemini AI Free-text parser / logger
+        async function callGeminiLogger(userInput) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const systemPrompt = `You are a professional nutritionist and hydration expert. Parse the user's food or drink input in Hebrew and calculate the estimated hydration/water volume in milliliters (ml). Map it to one of our app categories: 'water', 'coffee' (for caffeine/energy drinks), or 'soda' (for other beverages, juices, sweet/carbonated drinks). Respond strictly in Hebrew. Ensure the amount of water is physically reasonable (e.g., standard water bottle is 500ml, cucumber has about 90ml of water, slice of watermelon has about 150ml of water). Return a JSON matching this exact schema structure: {"items": [{"type": "water"|"coffee"|"soda", "amount": number, "original_item_he": "item name in Hebrew", "explanation_he": "brief explanation in Hebrew"}]}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userInput }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            items: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        type: { type: "STRING", enum: ["water", "coffee", "soda"] },
+                                        amount: { type: "INTEGER" },
+                                        original_item_he: { type: "STRING" },
+                                        explanation_he: { type: "STRING" }
+                                    },
+                                    required: ["type", "amount", "original_item_he", "explanation_he"]
+                                }
+                            }
+                        },
+                        required: ["items"]
+                    }
+                },
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            return fetchWithBackoff(apiUrl, payload);
+        }
+
+        // Gemini AI Chat integration
+        async function callGeminiChat(chatHistoryArray) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const systemPrompt = `You are a premium, professional hydration and wellness AI coach inside the "מד-מים" water tracking app. Communicate in Hebrew with a supportive, polite, and encouraging tone. Keep your answers brief (under 3 paragraphs) and focused strictly on healthy habits, diet, exercise, dehydration signs, water science, caffeine limits, etc. Format with beautiful emojis where appropriate. Always give scientifically backed and safe fitness advice. If asked something completely unrelated to health or the app, politely bring the topic back to hydration or overall well-being. Always refer to the user with their name (${state.userName || 'חבר'}) if appropriate.`;
+
+            const formattedContents = chatHistoryArray.map(msg => ({
+                role: msg.role === 'user' ? 'user' : 'model',
+                parts: [{ text: msg.text }]
+            }));
+
+            const payload = {
+                contents: formattedContents,
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            return fetchWithBackoff(apiUrl, payload);
+        }
+
+        // RENDER FUNCTIONS
+        function renderUI() {
+            const pct = Math.min((state.currentIntake / state.dynamicGoal) * 100, 100);
+            percentDisplay.innerText = `${Math.round(pct)}%`;
+            
+            const litersCurrent = (state.currentIntake / 1000).toFixed(2);
+            const litersGoal = (state.dynamicGoal / 1000).toFixed(1);
+            intakeDisplay.innerHTML = `${litersCurrent} <span class="text-lg text-slate-400 font-normal">/ ${litersGoal} ל׳</span>`;
+
+            waterLayer.style.height = `${pct}%`;
+
+            renderWaterBubbles(Math.round(pct));
+
+            streakText.innerText = `רצף של ${state.streak} ימים`;
+            streakDotsContainer.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const dot = document.createElement('div');
+                dot.className = `w-1.5 h-1.5 rounded-full ${i < Math.min(state.streak, 5) ? 'bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.5)]' : 'bg-slate-300'}`;
+                streakDotsContainer.appendChild(dot);
+            }
+
+            state.history[6].percent = Math.round(pct);
+            
+            renderGraphs();
+
+            // Populate settings inputs
+            document.getElementById('manualGoalInput').value = state.dynamicGoal;
+            document.getElementById('nameInput').value = state.userName || '';
+            document.getElementById('weightInput').value = state.weight;
+            document.getElementById('activityInput').value = state.activity;
+            document.getElementById('weatherInput').value = state.weather;
+            document.getElementById('soundToggle').checked = state.soundsEnabled;
+
+            updateContextMessage();
+            checkAchievements();
+        }
+
+        function renderWaterBubbles(percentage) {
+            const existingBubbles = waterLayer.querySelectorAll('.bubble');
+            existingBubbles.forEach(b => b.remove());
+
+            if (percentage > 5) {
+                const bubbleCount = Math.min(Math.floor(percentage / 10), 8);
+                for (let i = 0; i < bubbleCount; i++) {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    const size = Math.random() * 6 + 2;
+                    bubble.style.width = `${size}px`;
+                    bubble.style.height = `${size}px`;
+                    bubble.style.left = `${Math.random() * 90 + 5}%`;
+                    bubble.style.animationDelay = `${Math.random() * 4}s`;
+                    bubble.style.setProperty('--duration', `${Math.random() * 3 + 2}s`);
+                    waterLayer.appendChild(bubble);
+                }
+            }
+        }
+
+        // Render mini & detailed graphs
+        function renderGraphs() {
+            miniHistoryDays.innerHTML = '';
+            weeklyDetailedGraph.innerHTML = '';
+
+            state.history.forEach((item, index) => {
+                const isToday = index === 6;
+                const completed = item.percent >= 100;
+
+                const miniCol = document.createElement('div');
+                miniCol.className = 'flex flex-col items-center gap-1 flex-1';
+                miniCol.innerHTML = `
+                    <div class="w-1.5 h-6 bg-slate-200/50 rounded-full overflow-hidden relative border border-slate-300/10">
+                        <div class="absolute bottom-0 left-0 w-full rounded-full transition-all duration-500 ${completed ? 'bg-gradient-to-t from-emerald-500 to-teal-400' : 'bg-sky-500'}" style="height: ${Math.min(item.percent, 100)}%"></div>
+                    </div>
+                    <span class="text-[7px] font-bold text-slate-400 ${isToday ? 'text-sky-600' : ''}">${item.day}</span>
+                `;
+                miniHistoryDays.appendChild(miniCol);
+
+                const detailedCol = document.createElement('div');
+                detailedCol.className = 'flex flex-col items-center gap-1 flex-1 h-full justify-end';
+                detailedCol.innerHTML = `
+                    <span class="text-[8px] text-slate-500 font-bold">${item.percent}%</span>
+                    <div class="w-3.5 h-12 bg-sky-100/30 rounded-t-lg overflow-hidden relative shadow-inner border border-sky-200/30">
+                        <div class="absolute bottom-0 left-0 w-full rounded-t-lg transition-all duration-700 ${completed ? 'bg-gradient-to-t from-emerald-500 to-sky-400' : 'bg-sky-500'}" style="height: ${Math.min(item.percent, 100)}%"></div>
+                    </div>
+                    <span class="text-[9px] font-bold ${isToday ? 'text-sky-600 border-t border-sky-400/40 pt-0.5' : 'text-slate-500'}">${item.day}</span>
+                `;
+                weeklyDetailedGraph.appendChild(detailedCol);
+            });
+        }
+
+        // Render today's log list
+        function renderTodayLogs() {
+            const container = document.getElementById('todayLogsContainer');
+            container.innerHTML = '';
+
+            if (state.todayLogs.length === 0) {
+                container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 font-bold">טרם נרשמה שתייה היום. זמן להתחיל!</div>`;
+                return;
+            }
+
+            state.todayLogs.slice().reverse().forEach(log => {
+                let icon = 'water_drop';
+                let iconColor = 'text-sky-600 bg-sky-100/85 border border-sky-200/40';
+                let typeName = 'מים';
+                
+                if (log.type === 'coffee') {
+                    icon = 'local_cafe';
+                    iconColor = 'text-amber-700 bg-amber-100/85 border border-amber-200/40';
+                    typeName = 'קפה';
+                } else if (log.type === 'soda') {
+                    icon = 'blur_on';
+                    iconColor = 'text-emerald-700 bg-emerald-100/85 border border-emerald-200/40';
+                    typeName = 'סודה';
+                }
+
+                const itemRow = document.createElement('div');
+                itemRow.className = 'bg-white/90 p-2.5 rounded-xl flex justify-between items-center text-xs shadow-sm border border-slate-200/40';
+                itemRow.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg ${iconColor} flex items-center justify-center">
+                            <i class="material-icons-round text-sm">${icon}</i>
+                        </span>
+                        <div>
+                            <span class="font-bold block text-slate-800">${typeName} (${log.amount} מ״ל)</span>
+                            <span class="text-[9px] text-slate-500 font-medium">שעה: ${log.time} | הידרציה אפקטיבית: ${Math.round(log.effectiveAmount)} מ״ל</span>
+                        </div>
+                    </div>
+                    <button class="delete-log-btn text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1 rounded-lg transition-all" data-id="${log.id}">
+                        <i class="material-icons-round text-sm">delete_outline</i>
+                    </button>
+                `;
+                container.appendChild(itemRow);
+            });
+
+            document.querySelectorAll('.delete-log-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    deleteLog(id);
+                });
+            });
+        }
+
+        function renderAchievements() {
+            const container = document.getElementById('achievementsGrid');
+            container.innerHTML = '';
+
+            CONFIG.achievements.forEach(item => {
+                const isUnlocked = state.unlockedAchievements.includes(item.id);
+                const col = document.createElement('div');
+                col.className = `bg-white/90 p-3.5 rounded-2xl flex flex-col gap-2 items-center text-center relative overflow-hidden border ${isUnlocked ? 'border-amber-200 shadow-sm' : 'border-slate-100/80 opacity-50'}`;
+                col.innerHTML = `
+                    <div class="w-12 h-12 rounded-full ${isUnlocked ? item.color : 'bg-slate-100/80 text-slate-400'} flex items-center justify-center">
+                        <i class="material-icons-round text-2xl">${item.icon}</i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold block ${isUnlocked ? 'text-amber-800' : 'text-slate-500'}">${item.title}</span>
+                        <span class="text-[9px] text-slate-400 mt-1 block leading-tight font-medium">${item.desc}</span>
+                    </div>
+                    ${!isUnlocked ? '<div class="absolute top-1 right-1"><i class="material-icons-round text-[10px] text-slate-400">lock</i></div>' : '<div class="absolute top-1 right-1"><i class="material-icons-round text-[10px] text-amber-500">stars</i></div>'}
+                `;
+                container.appendChild(col);
+            });
+        }
+
+        function renderChatHistory() {
+            const chatbox = document.getElementById('aiChatbox');
+            chatbox.innerHTML = '';
+
+            state.chatHistory.forEach(msg => {
+                const row = document.createElement('div');
+                const isUser = msg.role === 'user';
+                
+                row.className = isUser 
+                    ? 'self-end bg-sky-100/80 border border-sky-200/30 rounded-2xl rounded-tl-sm p-2.5 max-w-[85%] leading-relaxed text-slate-800 ml-4 shadow-sm font-medium' 
+                    : 'self-start bg-slate-100/90 border border-slate-200/40 rounded-2xl rounded-tr-sm p-2.5 max-w-[85%] leading-relaxed text-slate-800 mr-4 shadow-sm';
+                
+                row.innerText = msg.text;
+                chatbox.appendChild(row);
+            });
+
+            setTimeout(() => { chatbox.scrollTop = chatbox.scrollHeight; }, 50);
+        }
+
+        function triggerSatisfactionFeedback() {
+            vesselElement.style.transform = 'scale(1.05)';
+            setTimeout(() => { vesselElement.style.transform = 'scale(1)'; }, 300);
+
+            const ripple = document.createElement('div');
+            ripple.className = 'ripple';
+            vesselArea.appendChild(ripple);
+            ripple.style.left = '50%';
+            ripple.style.top = '40%';
+            ripple.style.width = '120px';
+            ripple.style.height = '120px';
+            ripple.style.marginLeft = '-60px';
+            ripple.style.marginTop = '-60px';
+
+            setTimeout(() => { ripple.remove(); }, 800);
+            playDropSound();
+        }
+
+        // Add Log Item Logic
+        function addDrink(type, amount) {
+            const now = new Date();
+            const timeString = now.toTimeString().split(' ')[0].substring(0, 5);
+            const multiplier = CONFIG.multipliers[type] || 1.0;
+            const effective = amount * multiplier;
+
+            const newLog = {
+                id: 'log_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+                type: type,
+                amount: parseInt(amount),
+                effectiveAmount: effective,
+                time: timeString
+            };
+
+            const previousIntake = state.currentIntake;
+            state.todayLogs.push(newLog);
+            state.currentIntake += effective;
+
+            if (previousIntake < state.dynamicGoal && state.currentIntake >= state.dynamicGoal) {
+                state.streak += 1;
+                showToast("הישג מדהים!", "הגעת ליעד השתייה היומי שלך היום! הרצף עלה.", "success");
+                playSuccessSound();
+            }
+
+            saveState();
+            renderUI();
+            renderTodayLogs();
+            triggerSatisfactionFeedback();
+            
+            fabWrapper.classList.remove('active');
+            drinkOptions.classList.add('opacity-0', 'pointer-events-none', 'scale-90');
+        }
+
+        // Delete Log Item Logic
+        function deleteLog(id) {
+            const targetIndex = state.todayLogs.findIndex(l => l.id === id);
+            if (targetIndex > -1) {
+                const item = state.todayLogs[targetIndex];
+                state.currentIntake = Math.max(state.currentIntake - item.effectiveAmount, 0);
+                
+                if (state.currentIntake < state.dynamicGoal && (state.currentIntake + item.effectiveAmount) >= state.dynamicGoal) {
+                    state.streak = Math.max(state.streak - 1, 0);
+                }
+
+                state.todayLogs.splice(targetIndex, 1);
+                saveState();
+                renderUI();
+                renderTodayLogs();
+                showToast("נמחק בהצלחה", "רשומת השתייה הוסרה מהיומן.", "info");
+            }
+        }
+
+        // TAB SWITCHING NAVIGATION HANDLER
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const target = tab.getAttribute('data-target');
+
+                tabs.forEach(t => {
+                    t.classList.remove('text-sky-600');
+                    t.classList.add('text-slate-500', 'hover:text-slate-700');
+                });
+                tab.classList.add('text-sky-600');
+                tab.classList.remove('text-slate-500', 'hover:text-slate-700');
+
+                screens.forEach(screen => {
+                    if (screen.id === target) {
+                        screen.classList.remove('hidden');
+                        screen.classList.add('flex');
+                    } else {
+                        screen.classList.add('hidden');
+                        screen.classList.remove('flex');
+                    }
+                });
+
+                if (target === 'screen-log') {
+                    renderTodayLogs();
+                } else if (target === 'screen-achievements') {
+                    renderAchievements();
+                } else if (target === 'screen-ai-coach') {
+                    renderChatHistory();
+                }
+            });
+        });
+
+        // FAB main click handler
+        fabMain.addEventListener('click', (e) => {
+            e.stopPropagation();
+            initAudio(); 
+            
+            const isOpen = fabWrapper.classList.contains('active');
+            if (isOpen) {
+                fabWrapper.classList.remove('active');
+                drinkOptions.classList.add('opacity-0', 'pointer-events-none', 'scale-90');
+            } else {
+                fabWrapper.classList.add('active');
+                drinkOptions.classList.remove('opacity-0', 'pointer-events-none', 'scale-90');
+            }
+        });
+
+        // Close fab if clicked elsewhere
+        document.addEventListener('click', () => {
+            fabWrapper.classList.remove('active');
+            drinkOptions.classList.add('opacity-0', 'pointer-events-none', 'scale-90');
+        });
+
+        // Predefined quick drink options binding
+        document.querySelectorAll('.drink-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                initAudio();
+                const type = btn.getAttribute('data-type');
+                const amount = btn.getAttribute('data-amount');
+                addDrink(type, amount);
+            });
+        });
+
+        // SOUND ACTIVATE BAR
+        soundToast.addEventListener('click', () => {
+            initAudio();
+            playDropSound();
+        });
+
+        // Custom direct drink creator form handler
+        document.getElementById('addCustomDrinkBtn').addEventListener('click', () => {
+            initAudio();
+            const input = document.getElementById('customAmountInput');
+            const amt = parseInt(input.value);
+            if (amt > 0 && amt <= 2500) {
+                addDrink('water', amt);
+                input.value = '';
+                showToast("כוס מותאמת אישית", `הוספת בהצלחה ${amt} מ״ל מים ליומן השתייה.`, "success");
+            } else {
+                showToast("שגיאה בהזנה", "יש להכניס כמות תקינה בין 10 ל-2500 מ״ל.", "error");
+            }
+        });
+
+        // AI logger submission
+        document.getElementById('aiLogSubmit').addEventListener('click', async () => {
+            const inputField = document.getElementById('aiLogInput');
+            const userText = inputField.value.trim();
+            if (!userText) {
+                showToast("שדה ריק", "נא להקליד משהו בשפה חופשית כדי שנוכל לנתח אותו.", "error");
+                return;
+            }
+
+            initAudio();
+            const loader = document.getElementById('aiLogLoading');
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+
+            try {
+                const result = await callGeminiLogger(userText);
+                const candidatesText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!candidatesText) {
+                    throw new Error("No parsed data back from AI");
+                }
+
+                const parsed = JSON.parse(candidatesText.trim());
+                if (parsed.items && parsed.items.length > 0) {
+                    parsed.items.forEach(item => {
+                        addDrink(item.type, item.amount);
+                        showToast(`רישום AI מוצלח!`, `${item.original_item_he}: ${item.explanation_he} (${item.amount} מ״ל)`, "success");
+                    });
+                    inputField.value = '';
+                } else {
+                    showToast("לא זוהה פריט", "לא הצלחנו לפענח משקה או מזון נוזלי. נסה לפרט יותר.", "error");
+                }
+            } catch (err) {
+                console.error("Gemini AI log parsing failed:", err);
+                showToast("שגיאת AI", "אירעה שגיאה בחיבור לבינה המלאכותית. נסה שוב בעוד מספר רגעים.", "error");
+            } finally {
+                loader.classList.add('hidden');
+                loader.classList.remove('flex');
+            }
+        });
+
+        // Send Custom Chat messages
+        async function handleSendMessage(customText) {
+            const inputField = document.getElementById('aiChatInput');
+            const query = customText || inputField.value.trim();
+            if (!query) return;
+
+            initAudio();
+            if (!customText) {
+                inputField.value = '';
+            }
+
+            state.chatHistory.push({ role: 'user', text: query });
+            renderChatHistory();
+
+            const loadingMsgObj = { role: 'model', text: 'חושב ומנתח נתונים מדעיים... 🧬' };
+            state.chatHistory.push(loadingMsgObj);
+            renderChatHistory();
+
+            try {
+                const result = await callGeminiChat(state.chatHistory.slice(0, -1));
+                const responseText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                state.chatHistory[state.chatHistory.length - 1].text = responseText || "משהו השתבש, אנא נסה לשאול משהו אחר.";
+            } catch (err) {
+                console.error("Gemini Chat failed:", err);
+                state.chatHistory[state.chatHistory.length - 1].text = "סליחה, נתקלתי בבעיה בחיבור לרשת. אנא נסה שוב בקרוב.";
+            }
+            saveState();
+            renderChatHistory();
+        }
+
+        // Bind chat actions
+        document.getElementById('aiChatSend').addEventListener('click', () => handleSendMessage());
+        document.getElementById('aiChatInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleSendMessage();
+        });
+
+        document.querySelectorAll('.ai-suggest-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                handleSendMessage(chip.innerText);
+            });
+        });
+
+        // CLEAR LOGS
+        document.getElementById('clearTodayBtn').addEventListener('click', () => {
+            customConfirm(
+                "איפוס שתייה להיום", 
+                "האם אתה בטוח שברצונך לאפס לחלוטין את נתוני יומן השתייה להיום? פעולה זו אינה הפיכה.", 
+                () => {
+                    state.currentIntake = 0;
+                    state.todayLogs = [];
+                    saveState();
+                    renderUI();
+                    renderTodayLogs();
+                    showToast("יומן אופס", "כל הכוסות שנרשמו היום נמחקו בהצלחה.", "info");
+                }
+            );
+        });
+
+        // SMART CALCULATOR LOGIC
+        document.getElementById('calculateGoalBtn').addEventListener('click', () => {
+            const nameInputVal = document.getElementById('nameInput').value.trim();
+            const w = parseFloat(document.getElementById('weightInput').value) || 70;
+            const act = document.getElementById('activityInput').value;
+            const weather = document.getElementById('weatherInput').value;
+
+            let calculatedGoal = w * 35;
+
+            if (act === 'med') calculatedGoal += 300;
+            else if (act === 'high') calculatedGoal += 750;
+
+            if (weather === 'cool') calculatedGoal -= 200;
+            else if (weather === 'hot') calculatedGoal += 450;
+
+            calculatedGoal = Math.max(1200, Math.min(calculatedGoal, 5500));
+            calculatedGoal = Math.round(calculatedGoal / 100) * 100;
+
+            if (nameInputVal) {
+                state.userName = nameInputVal;
+            }
+            state.weight = w;
+            state.activity = act;
+            state.weather = weather;
+            state.dynamicGoal = calculatedGoal;
+
+            saveState();
+            renderUI();
+            showToast("יעד חכם עודכן!", `מחשבון ההידרציה הגדיר יעד בריאותי של ${(calculatedGoal/1000).toFixed(1)} ל׳`, "success");
+        });
+
+        // MANUAL GOAL INPUT UPDATE
+        document.getElementById('updateManualGoalBtn').addEventListener('click', () => {
+            const manualVal = parseInt(document.getElementById('manualGoalInput').value);
+            if (manualVal >= 1000 && manualVal <= 6000) {
+                state.dynamicGoal = manualVal;
+                saveState();
+                renderUI();
+                showToast("היעד היומי עודכן", `היעד החדש שלך הוגדר בהצלחה ל-${manualVal} מ״ל.`, "success");
+            } else {
+                showToast("שגיאה", "אנא בחר יעד תקין בין 1000 ל-6000 מ״ל.", "error");
+            }
+        });
+
+        // SYSTEM AUDIO TOGGLE
+        document.getElementById('soundToggle').addEventListener('change', (e) => {
+            state.soundsEnabled = e.target.checked;
+            saveState();
+            if (state.soundsEnabled) {
+                initAudio();
+                playDropSound();
+            }
+        });
+
+        // FULL APP HARD RESET
+        document.getElementById('hardResetBtn').addEventListener('click', () => {
+            customConfirm(
+                "מחיקת כל הנתונים",
+                "אזהרה חמורה: פעולה זו תמחק לחלוטין את היסטוריית האפליקציה, כל ההישגים, הגדרות המשקל ורצף הימים. האם להמשיך?",
+                () => {
+                    localStorage.removeItem('aquaflow_premium_v3_ai');
+                    window.location.reload();
+                }
+            );
+        });
+
+        // ON STARTUP ONLOAD
+        window.onload = function () {
+            loadState();
+            renderUI();
+            renderTodayLogs();
+            renderChatHistory();
+        }
+    </script>
+</body>
+</html>
